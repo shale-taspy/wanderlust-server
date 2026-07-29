@@ -1,0 +1,72 @@
+//DNS issue solved
+const dns = require("node:dns");
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
+//All the imports
+const dotenv = require("dotenv")
+dotenv.config()
+const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
+const uri = process.env.MONGODB_URI;
+const cors = require('cors')
+const express = require('express');
+const app = express()
+app.use(express.json())
+const port = process.env.PORT
+app.use(cors())
+//Default code of MongoDB
+const client = new MongoClient(uri, {
+  serverApi: {
+    version: ServerApiVersion.v1,
+    strict: true,
+    deprecationErrors: true,
+  }
+});
+//Default code of MongoDB
+async function run() {
+  try {
+    // Connect the client to the server	(optional starting in v4.7)
+    await client.connect();
+    //Workflow
+    // 
+    // 
+    // 
+    //create DB
+    const db = client.db('wanderlust')
+    const destinationCollection = db.collection('destination')
+    
+    //taking all the data from DB and sending to desntination page to Display
+    app.get('/destination', async (req, res) => {
+      const result = await destinationCollection.find().toArray()
+      res.json(result)
+    })
+
+    //taking data from DB for DetailsPage
+    app.get('/destination/:id', async (req, res) => {
+      const { id } = req.params
+      const result = await destinationCollection.findOne({ _id: new ObjectId(id) })
+      res.json(result)
+    })
+    
+    //Sending data to DB
+    app.post('/destination', async(req, res) => {
+      const destination = req.body
+      const result = await destinationCollection.insertOne(destination)
+      res.json(result)
+    })
+    
+    // Send a ping to confirm a successful connection
+    await client.db("admin").command({ ping: 1 });
+    console.log("Pinged your deployment. You successfully connected to MongoDB!");
+  } finally {
+    // Ensures that the client will close when you finish/error
+    //await client.close();
+  }
+}
+run().catch(console.dir);
+
+app.get('/', (req, res) => {
+  res.send('Server Working Perfectly')
+})
+
+app.listen(port, () => {
+  console.log(`App listening on port ${port}`)
+})
