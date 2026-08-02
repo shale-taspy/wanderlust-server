@@ -45,6 +45,26 @@ async function run() {
       const result = await destinationCollection.findOne({ _id: new ObjectId(id) })
       res.json(result)
     })
+
+    //Updating data from DetailsPage and sending to DB
+    app.patch('/destination/:id', async (req, res) => {
+      const { id } = req.params
+      const updatedData = req.body
+      const result = await destinationCollection.updateOne(
+        {_id:new ObjectId(id)},
+        {$set:updatedData}
+      )
+      res.json(result)
+    })
+
+    //deleting data from DB
+
+    app.delete('/destination/:id', async (req, res) => {
+      const { id } = req.params
+      const result = await destinationCollection.deleteOne({ _id: new ObjectId(id) })
+      res.json(result)
+      
+    })
     
     //Sending data to DB
     app.post('/destination', async(req, res) => {
