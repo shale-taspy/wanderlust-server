@@ -20,6 +20,17 @@ const client = new MongoClient(uri, {
     deprecationErrors: true,
   }
 });
+
+//Token Verification
+// 
+const verifyToken = (req, res, next) => {
+  const authHeader = req?.headers.authorization
+  const token = authHeader.split(" ")[1]
+  console.log(token);
+  next()
+  
+}
+  
 //Default code of MongoDB
 async function run() {
   try {
@@ -29,9 +40,10 @@ async function run() {
     // 
     // 
     // 
-    //create DB
+    //create DB collections
     const db = client.db('wanderlust')
     const destinationCollection = db.collection('destination')
+    const bookingCollection = db.collection('bookings')
     
     //taking all the data from DB and sending to desntination page to Display
     app.get('/destination', async (req, res) => {
@@ -39,8 +51,8 @@ async function run() {
       res.json(result)
     })
 
-    //taking data from DB for DetailsPage
-    app.get('/destination/:id', async (req, res) => {
+    //taking data from DB for DetailsPage with middleware 
+    app.get('/destination/:id',verifyToken,async (req, res) => {
       const { id } = req.params
       const result = await destinationCollection.findOne({ _id: new ObjectId(id) })
       res.json(result)
@@ -55,8 +67,8 @@ async function run() {
         {$set:updatedData}
       )
       res.json(result)
-    })
-
+    })  
+     
     //deleting data from DB
 
     app.delete('/destination/:id', async (req, res) => {
@@ -70,6 +82,31 @@ async function run() {
     app.post('/destination', async(req, res) => {
       const destination = req.body
       const result = await destinationCollection.insertOne(destination)
+      res.json(result)
+    })
+
+    //Booking Collection
+    // 
+    //Sending BookingPage data to DB
+    app.post('/booking', async (req, res) => {
+      const bookingData = req.body
+      const result = await bookingCollection.insertOne(bookingData)
+      res.json(result)
+    })
+
+    //taking Data from bookingCollection
+    //
+    app.get('/booking/:userId', async (req, res) => {
+      const { userId } = req.params
+      const result = await bookingCollection.find({userId:userId}).toArray()
+      res.json(result)
+    })
+
+    //Deleting booking data from DB
+    // 
+    app.delete('/booking/:bookingId', async (req, res) => {
+      const { bookingId } = req.params
+      const result = await bookingCollection.deleteOne({ _id: new ObjectId(bookingId) })
       res.json(result)
     })
     
