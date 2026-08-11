@@ -8,6 +8,7 @@ const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 const uri = process.env.MONGODB_URI;
 const cors = require('cors')
 const express = require('express');
+const { createRemoteJWKSet, jwtVerify } = require("jose-cjs");
 const app = express()
 app.use(express.json())
 const port = process.env.PORT
@@ -20,24 +21,42 @@ const client = new MongoClient(uri, {
     deprecationErrors: true,
   }
 });
+//Token verfication with jose-cjs
+// 
+const JWKS = createRemoteJWKSet(
+  new URL(`${process.env.CLIENT_URL}/api/auth/jwks`)
+)
 
 //Token Verification
 // 
-const verifyToken = (req, res, next) => {
+const verifyToken = async(req, res, next) => {
   const authHeader = req?.headers.authorization
+  if (!authHeader) {
+    return res.status(401).json({message:"Unauthorized"})
+  }
   const token = authHeader.split(" ")[1]
-  console.log(token);
-  next()
-  
+  if (!token) {
+    return res.status(401).json({message:"Unauthorized"})
+  }
+  //JWKS
+  // 
+  try {
+    const { payload } = await jwtVerify(token, JWKS)
+    console.log(payload);
+    next()
+  }
+  catch (error) {
+    return res.status(403).json({message:"Forbidden"})
+    
+  }
 }
   
 //Default code of MongoDB
 async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
-    await client.connect();
+    //await client.connect();
     //Workflow
-    // 
     // 
     // 
     //create DB collections
@@ -88,7 +107,7 @@ async function run() {
     //Booking Collection
     // 
     //Sending BookingPage data to DB
-    app.post('/booking', async (req, res) => {
+    app.post('/booking',verifyToken, async (req, res) => {
       const bookingData = req.body
       const result = await bookingCollection.insertOne(bookingData)
       res.json(result)
@@ -104,14 +123,14 @@ async function run() {
 
     //Deleting booking data from DB
     // 
-    app.delete('/booking/:bookingId', async (req, res) => {
+    app.delete('/booking/:bookingId',verifyToken, async (req, res) => {
       const { bookingId } = req.params
       const result = await bookingCollection.deleteOne({ _id: new ObjectId(bookingId) })
       res.json(result)
     })
     
     // Send a ping to confirm a successful connection
-    await client.db("admin").command({ ping: 1 });
+    //await client.db("admin").command({ ping: 1 });
     console.log("Pinged your deployment. You successfully connected to MongoDB!");
   } finally {
     // Ensures that the client will close when you finish/error
