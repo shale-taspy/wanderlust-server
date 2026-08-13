@@ -1,8 +1,3 @@
-//DNS issue solved
-// (Note: dns.setServers was commented out below because overriding DNS breaks Vercel's serverless environment)
-// const dns = require("node:dns");
-// dns.setServers(["8.8.8.8", "8.8.4.4"]);
-
 //All the imports
 const dotenv = require("dotenv")
 dotenv.config()
@@ -39,7 +34,7 @@ const JWKS = createRemoteJWKSet(
   new URL(`${process.env.CLIENT_URL || 'http://localhost:3000'}/api/auth/jwks`)
 )
 
-//Token Verification
+//Token Verification of user
 // 
 const verifyToken = async(req, res, next) => {
   const authHeader = req?.headers.authorization
@@ -156,6 +151,13 @@ app.delete('/booking/:bookingId', verifyToken, async (req, res) => {
   } catch (error) {
     res.status(500).json({ error: error.message })
   }
+})
+
+//Taking data from DB and using for Featured Section in HomePage
+// 
+app.get('/featured', async (req,res) => {
+  const result = await destinationCollection.find().limit(3).toArray()
+  res.json(result)
 })
 
 app.get('/', (req, res) => {
